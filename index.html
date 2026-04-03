@@ -1,0 +1,2074 @@
+<!DOCTYPE html>
+<html lang="ru" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Трансформеры: Интерактивный гид | от RNN к Attention</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    crossorigin="anonymous"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '\\(', right: '\\)', display: false}
+      ],
+      ignoredTags: ['script','noscript','style','textarea','pre','code'],
+      throwOnError: false
+    });"></script>
+  <!-- Prism.js -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-python.min.js"></script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #111827; }
+    ::-webkit-scrollbar-thumb { background: #4f46e5; border-radius: 3px; }
+    .nav-link.active { color: #a5b4fc; background-color: rgba(99,102,241,0.15); border-left: 3px solid #6366f1; }
+    .nav-link { border-left: 3px solid transparent; }
+    pre[class*="language-"] { border-radius: 0.5rem; font-size: 0.82rem; line-height: 1.55; }
+    .diagram {
+      font-family: 'Courier New', Courier, monospace;
+      background-color: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 0.5rem;
+      padding: 1.25rem 1.5rem;
+      overflow-x: auto;
+      line-height: 1.5;
+      color: #94a3b8;
+      font-size: 0.82rem;
+    }
+    .section-card {
+      background-color: #1f2937;
+      border: 1px solid #374151;
+      border-radius: 0.75rem;
+      padding: 2rem 2.25rem;
+      margin-bottom: 2.5rem;
+    }
+    .info-box {
+      background-color: #1e3a5f;
+      border-left: 4px solid #3b82f6;
+      padding: 1rem 1.25rem;
+      border-radius: 0 0.5rem 0.5rem 0;
+      margin: 1.25rem 0;
+    }
+    .warn-box {
+      background-color: #2d1b00;
+      border-left: 4px solid #f59e0b;
+      padding: 1rem 1.25rem;
+      border-radius: 0 0.5rem 0.5rem 0;
+      margin: 1.25rem 0;
+    }
+    .success-box {
+      background-color: #052e16;
+      border-left: 4px solid #22c55e;
+      padding: 1rem 1.25rem;
+      border-radius: 0 0.5rem 0.5rem 0;
+      margin: 1.25rem 0;
+    }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #374151; padding: 0.45rem 0.75rem; text-align: center; font-size: 0.85rem; }
+    th { background-color: #374151; font-weight: 600; color: #e5e7eb; }
+    tr:nth-child(even) td { background-color: #1a2535; }
+    .step-box {
+      background-color: #111827;
+      border: 1px solid #374151;
+      border-radius: 0.5rem;
+      padding: 1.25rem;
+      margin: 0.75rem 0;
+    }
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: 50%;
+      background-color: #4f46e5;
+      color: white;
+      font-weight: 700;
+      font-size: 0.8rem;
+      margin-right: 0.5rem;
+    }
+    h2.section-title {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #e0e7ff;
+      margin-bottom: 1.5rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 2px solid #4f46e5;
+    }
+    h3.subsection { font-size: 1.15rem; font-weight: 600; color: #a5b4fc; margin: 1.5rem 0 0.75rem; }
+    p { line-height: 1.75; color: #d1d5db; margin-bottom: 0.85rem; }
+    ul.content-list { list-style: none; padding: 0; }
+    ul.content-list li { padding-left: 1.5rem; position: relative; margin-bottom: 0.5rem; color: #d1d5db; line-height: 1.7; }
+    ul.content-list li::before { content: "→"; position: absolute; left: 0; color: #6366f1; font-weight: 700; }
+    code.inline { background-color: #374151; padding: 0.15rem 0.4rem; border-radius: 0.25rem; font-family: monospace; font-size: 0.85em; color: #93c5fd; }
+  </style>
+</head>
+<body class="bg-gray-900 text-gray-200" style="font-family: system-ui, -apple-system, sans-serif;">
+
+<!-- Mobile header -->
+<header class="lg:hidden fixed top-0 left-0 right-0 bg-gray-800 border-b border-gray-700 z-50 px-4 py-3 flex items-center justify-between">
+  <h1 class="text-indigo-400 font-bold text-sm truncate">🤖 Трансформеры: от RNN к Attention</h1>
+  <button id="menuBtn" onclick="toggleSidebar()" class="text-gray-300 hover:text-white flex-shrink-0 ml-2">
+    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+    </svg>
+  </button>
+</header>
+
+<!-- Mobile overlay -->
+<div id="overlay" class="lg:hidden fixed inset-0 bg-black bg-opacity-60 z-30 hidden" onclick="toggleSidebar()"></div>
+
+<!-- Sidebar -->
+<aside id="sidebar" class="fixed top-0 left-0 h-full w-72 bg-gray-800 border-r border-gray-700 z-40 overflow-y-auto transform -translate-x-full lg:translate-x-0 transition-transform duration-300">
+  <div class="p-5">
+    <div class="mb-6 pt-2">
+      <h2 class="text-indigo-400 font-bold text-lg">🤖 Трансформеры</h2>
+      <p class="text-gray-400 text-xs mt-1">Интерактивный гид от RNN к Attention</p>
+    </div>
+    <nav>
+      <ul class="space-y-0.5 text-sm">
+        <li><a href="#section-1"  class="nav-link block px-3 py-2 rounded-r-md text-gray-300 hover:bg-gray-700 hover:text-white transition-colors" onclick="closeSidebarMobile()">1. Введение: от RNN к Трансформерам</a></li>
+        <li><a href="#section-2"  class="nav-link block px-3 py-2 rounded-r-md text-gray-300 hover:bg-gray-700 hover:text-white transition-colors" onclick="closeSidebarMobile()">2. Общая архитектура</a></li>
+        <li><a href="#section-3"  class="nav-link block px-3 py-2 rounded-r-md text-gray-300 hover:bg-gray-700 hover:text-white transition-colors" onclick="closeSidebarMobile()">3. Токенизация и Эмбеддинги</a></li>
+        <li><a href="#section-4"  class="nav-link block px-3 py-2 rounded-r-md text-gray-300 hover:bg-gray-700 hover:text-white transition-colors" onclick="closeSidebarMobile()">4. Positional Encoding</a></li>
+        <li><a href="#section-5"  class="nav-link block px-3 py-2 rounded-r-md text-gray-300 hover:bg-gray-700 hover:text-white transition-colors" onclick="closeSidebarMobile()">5. Self-Attention ⭐</a></li>
+        <li><a href="#section-6"  class="nav-link block px-3 py-2 rounded-r-md text-gray-300 hover:bg-gray-700 hover:text-white transition-colors" onclick="closeSidebarMobile()">6. Multi-Head Attention</a></li>
+        <li><a href="#section-7"  class="nav-link block px-3 py-2 rounded-r-md text-gray-300 hover:bg-gray-700 hover:text-white transition-colors" onclick="closeSidebarMobile()">7. Masked Self-Attention</a></li>
+        <li><a href="#section-8"  class="nav-link block px-3 py-2 rounded-r-md text-gray-300 hover:bg-gray-700 hover:text-white transition-colors" onclick="closeSidebarMobile()">8. Feed-Forward Network</a></li>
+        <li><a href="#section-9"  class="nav-link block px-3 py-2 rounded-r-md text-gray-300 hover:bg-gray-700 hover:text-white transition-colors" onclick="closeSidebarMobile()">9. LayerNorm и Residual</a></li>
+        <li><a href="#section-10" class="nav-link block px-3 py-2 rounded-r-md text-gray-300 hover:bg-gray-700 hover:text-white transition-colors" onclick="closeSidebarMobile()">10. Собираем всё вместе</a></li>
+        <li><a href="#section-11" class="nav-link block px-3 py-2 rounded-r-md text-gray-300 hover:bg-gray-700 hover:text-white transition-colors" onclick="closeSidebarMobile()">11. Полный код мини-GPT</a></li>
+        <li><a href="#section-12" class="nav-link block px-3 py-2 rounded-r-md text-gray-300 hover:bg-gray-700 hover:text-white transition-colors" onclick="closeSidebarMobile()">12. Пошаговый разбор кода</a></li>
+        <li><a href="#section-13" class="nav-link block px-3 py-2 rounded-r-md text-gray-300 hover:bg-gray-700 hover:text-white transition-colors" onclick="closeSidebarMobile()">13. Обучение и инференс</a></li>
+        <li><a href="#section-14" class="nav-link block px-3 py-2 rounded-r-md text-gray-300 hover:bg-gray-700 hover:text-white transition-colors" onclick="closeSidebarMobile()">14. Итоги и что дальше</a></li>
+      </ul>
+    </nav>
+    <div class="mt-6 pt-4 border-t border-gray-700 text-xs text-gray-500">
+      <p>Нажмите на раздел для перехода</p>
+    </div>
+  </div>
+</aside>
+
+<!-- Main content -->
+<main class="lg:ml-72 pt-16 lg:pt-0">
+  <div class="px-4 sm:px-6 lg:px-10 py-8 max-w-4xl">
+
+    <!-- Hero -->
+    <div class="text-center py-14 mb-4">
+      <div class="text-6xl mb-4">🤖</div>
+      <h1 class="text-4xl lg:text-5xl font-bold text-white mb-4">Трансформеры</h1>
+      <p class="text-xl text-indigo-400 mb-3">Интерактивный гид для тех, кто знает RNN</p>
+      <p class="text-gray-400 max-w-2xl mx-auto leading-relaxed">
+        Подробное объяснение архитектуры Transformer — от идеи до полной реализации мини-GPT на PyTorch.
+        Все объяснения, формулы и код комментарии — на русском языке.
+      </p>
+      <div class="flex flex-wrap justify-center gap-3 mt-6">
+        <span class="bg-indigo-900 text-indigo-300 text-xs px-3 py-1 rounded-full">14 разделов</span>
+        <span class="bg-purple-900 text-purple-300 text-xs px-3 py-1 rounded-full">KaTeX формулы</span>
+        <span class="bg-blue-900 text-blue-300 text-xs px-3 py-1 rounded-full">Python/PyTorch код</span>
+        <span class="bg-green-900 text-green-300 text-xs px-3 py-1 rounded-full">Числовые примеры</span>
+      </div>
+    </div>
+
+
+    <!-- ═══════════════════════════════════════════════════ -->
+    <!-- SECTION 1: Введение: От RNN к Трансформерам         -->
+    <!-- ═══════════════════════════════════════════════════ -->
+    <section id="section-1" class="section-card">
+      <h2 class="section-title">1. Введение: От RNN к Трансформерам</h2>
+
+      <h3 class="subsection">Как работает RNN?</h3>
+      <p>
+        Рекуррентные нейронные сети (RNN) обрабатывают последовательности <strong>пошагово</strong>: на каждом шаге
+        \(t\) сеть принимает входной токен \(x_t\) и <em>скрытое состояние</em> с предыдущего шага \(h_{t-1}\),
+        а выдаёт новое скрытое состояние \(h_t\):
+      </p>
+      <div class="step-box text-center my-4">
+        $$h_t = \tanh(W_{hh} \cdot h_{t-1} + W_{xh} \cdot x_t + b)$$
+      </div>
+      <p>
+        Скрытое состояние \(h_t\) — это своеобразная «память» сети, которая должна сохранять всю нужную информацию
+        о прошлых токенах. Для предложения «Кот, который жил у соседа, <strong>сидел</strong>…» сеть должна через
+        десятки шагов помнить, что подлежащее — «Кот».
+      </p>
+      <div class="diagram">
+x_1  x_2  x_3  x_4  x_5
+ |    |    |    |    |
+[RNN]->[RNN]->[RNN]->[RNN]->[RNN]
+ |         |         |         |         |
+h_1       h_2       h_3       h_4       h_5
+
+Информация о x_1 должна "дожить" через h_1 → h_2 → h_3 → h_4 → h_5
+      </div>
+
+      <h3 class="subsection">Проблемы RNN</h3>
+      <ul class="content-list">
+        <li>
+          <strong>Затухающий и взрывной градиент.</strong>
+          При обратном распространении ошибки по длинной цепочке умножений
+          градиент либо стремительно уменьшается (затухает) — и дальние зависимости не обучаются —
+          либо взрывообразно растёт, делая обучение нестабильным.
+        </li>
+        <li>
+          <strong>Нет параллелизма.</strong>
+          Шаг \(t\) не может быть вычислен до того, как готов шаг \(t-1\). Это делает обучение
+          на длинных последовательностях очень медленным — нельзя задействовать всю мощь GPU.
+        </li>
+        <li>
+          <strong>Ограниченная «долгосрочная память».</strong>
+          Скрытый вектор \(h_t\) имеет фиксированный размер. Он вынужден «сжимать» всю историю
+          в один вектор, теряя важные детали из далёкого прошлого.
+        </li>
+        <li>
+          <strong>Узкое горлышко.</strong>
+          В seq2seq-архитектуре весь смысл исходного предложения (любой длины) нужно «упаковать»
+          в один контекстный вектор фиксированного размера — это принципиальное ограничение.
+        </li>
+      </ul>
+
+      <h3 class="subsection">Попытки решения: LSTM и GRU</h3>
+      <p>
+        Long Short-Term Memory (LSTM) и Gated Recurrent Unit (GRU) ввели <em>вентильные механизмы</em>
+        (gate mechanisms), которые регулируют поток информации: что запоминать, что забывать, что читать.
+        LSTM добавил «ячейку памяти» \(C_t\) — отдельный путь для градиентов, по которому они текут
+        с меньшим затуханием. Это помогло:
+      </p>
+      <ul class="content-list">
+        <li>Частично решить проблему затухающего градиента (но не устранить полностью).</li>
+        <li>Улучшить долгосрочную память на практических задачах.</li>
+      </ul>
+      <div class="warn-box">
+        <strong>Почему этого не достаточно?</strong><br/>
+        LSTM/GRU всё равно обрабатывают последовательность <em>шаг за шагом</em> — параллелизм невозможен.
+        При длинах контекста в тысячи токенов (как в современных LLM) они принципиально неприменимы.
+        Более того, информация всё равно передаётся через узкую «трубу» скрытых состояний.
+      </div>
+
+      <h3 class="subsection">Ключевая идея трансформера: «Attention Is All You Need»</h3>
+      <p>
+        В 2017 году команда Google Brain опубликовала статью <em>«Attention Is All You Need»</em> (Vaswani et al.).
+        Их революционная идея: <strong>полностью отказаться от рекуррентности</strong> и заменить её
+        механизмом <em>внимания (attention)</em>.
+      </p>
+      <div class="info-box">
+        <strong>Ключевая интуиция:</strong> вместо того чтобы передавать информацию шаг за шагом через
+        «бутылочное горлышко» скрытых состояний, позволим <em>каждому токену напрямую «смотреть»</em>
+        на любой другой токен в последовательности. Нет последовательности — нет и её ограничений.
+        Все токены обрабатываются <strong>параллельно</strong>.
+      </div>
+      <p>
+        Это единственное изменение влечёт за собой лавину следствий: параллельное обучение на GPU,
+        прямой доступ к любой позиции (нет затухания!), возможность масштабировать модели до сотен
+        миллиардов параметров. GPT, BERT, T5, LLaMA — все они основаны на этой архитектуре.
+      </p>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════ -->
+    <!-- SECTION 2: Общая архитектура Transformer            -->
+    <!-- ═══════════════════════════════════════════════════ -->
+    <section id="section-2" class="section-card">
+      <h2 class="section-title">2. Общая архитектура Transformer</h2>
+
+      <p>
+        Оригинальный трансформер состоит из двух стеков: <strong>Энкодера</strong> (Encoder) и
+        <strong>Декодера</strong> (Decoder). Это классическая схема для задач sequence-to-sequence,
+        например, машинного перевода.
+      </p>
+
+      <h3 class="subsection">Визуальная схема Encoder-Decoder</h3>
+      <div class="diagram">
+ ВХОД (исходный язык)          ВЫХОД (целевой язык)
+ "The cat sat on the mat"  →   "Кот сидел на коврике"
+
+ ┌───────────────────────┐       ┌───────────────────────┐
+ │        ЭНКОДЕР        │       │        ДЕКОДЕР        │
+ │  ┌─────────────────┐  │       │  ┌─────────────────┐  │
+ │  │  Add & Norm     │  │       │  │  Add & Norm     │  │
+ │  │  Feed-Forward   │  │       │  │  Feed-Forward   │  │
+ │  │  Add & Norm     │  │       │  │  Add & Norm     │  │
+ │  │  Self-Attention │  │──────►│  │Cross-Attention  │  │
+ │  └─────────────────┘  │       │  │  Add & Norm     │  │
+ │   (повторить N раз)   │       │  │Masked Self-Attn │  │
+ │                       │       │  └─────────────────┘  │
+ │  Positional Encoding  │       │  (повторить N раз)    │
+ │  Input Embeddings     │       │  Positional Encoding  │
+ └───────────────────────┘       │  Output Embeddings    │
+                                  └───────────────────────┘
+                                          │
+                                   Linear + Softmax
+                                          │
+                                   Предсказанный токен
+      </div>
+
+      <h3 class="subsection">Зачем нужен Энкодер?</h3>
+      <p>
+        Энкодер читает <em>всё</em> входное предложение целиком и строит его богатое контекстное
+        представление. Каждый токен в выходе энкодера — это вектор, который «знает» о себе и
+        обо всех остальных токенах одновременно (благодаря self-attention). Это представление
+        затем используется декодером через механизм cross-attention.
+      </p>
+      <div class="info-box">
+        <strong>Аналогия:</strong> энкодер — это переводчик, который сначала <em>читает и понимает</em>
+        всё исходное предложение, прежде чем начать переводить. В отличие от RNN, он не обязан
+        «держать в голове» все детали через последовательность состояний.
+      </div>
+
+      <h3 class="subsection">Зачем нужен Декодер?</h3>
+      <p>
+        Декодер <em>порождает</em> выходную последовательность токен за токеном. На каждом шаге
+        он получает доступ к:
+      </p>
+      <ul class="content-list">
+        <li>Уже сгенерированным токенам (через <em>masked self-attention</em> — маска не позволяет смотреть в будущее).</li>
+        <li>Выходу энкодера (через <em>cross-attention</em> — «смотрим» на исходное предложение).</li>
+      </ul>
+
+      <h3 class="subsection">GPT: только Декодер (Decoder-Only)</h3>
+      <p>
+        Для задач языкового моделирования (predict next token) энкодер не нужен — нет «исходного»
+        и «целевого» языков, есть один поток текста. GPT и его потомки используют <strong>только
+        стек декодеров</strong> с <em>masked self-attention</em>: модель видит всю предшествующую историю
+        и предсказывает следующий токен.
+      </p>
+      <div class="diagram">
+ GPT (Decoder-Only):
+
+ Входные токены: ["Кот", "сидит", "на", ...]
+       │
+ Token Embedding + Positional Encoding
+       │
+ ┌─────────────────┐
+ │  Transformer    │  ← N таких блоков
+ │  Block #1       │
+ │ (Masked Self-   │
+ │  Attention +    │
+ │  FFN)           │
+ └────────┬────────┘
+          │
+ ┌─────────────────┐
+ │  Transformer    │
+ │  Block #N       │
+ └────────┬────────┘
+          │
+    Linear + Softmax
+          │
+   P("коврике" | "Кот сидит на")
+      </div>
+      <p>
+        BERT, наоборот, использует только стек энкодеров без маскирования — он видит контекст
+        с обеих сторон и поэтому хорош для задач классификации и NER, но не для генерации.
+      </p>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════ -->
+    <!-- SECTION 3: Токенизация и Эмбеддинги               -->
+    <!-- ═══════════════════════════════════════════════════ -->
+    <section id="section-3" class="section-card">
+      <h2 class="section-title">3. Токенизация и Эмбеддинги</h2>
+
+      <h3 class="subsection">Как текст превращается в числа?</h3>
+      <p>
+        Нейронная сеть работает только с числами. Первый шаг — разбить текст на
+        <strong>токены</strong> и превратить их в числовые индексы.
+      </p>
+      <div class="diagram">
+ Текст: "Трансформеры изменили НЛП"
+
+ Токенизация (BPE пример):
+ "Транс" | "форм" | "еры" | "изменили" | "НЛП"
+    ↓         ↓        ↓        ↓           ↓
+  4821      892      156      7234         31
+
+ Словарь: {..."Транс": 4821, "форм": 892, "еры": 156, ...}
+ Размер словаря (vocab_size) ≈ 32000–100000 токенов
+      </div>
+      <p>
+        Популярные алгоритмы токенизации: <strong>BPE</strong> (Byte-Pair Encoding, используется в GPT),
+        <strong>WordPiece</strong> (BERT), <strong>SentencePiece</strong> (T5, LLaMA). Они разбивают
+        редкие слова на подслова (subwords), что позволяет работать с любым текстом без unknown-токенов.
+      </p>
+
+      <h3 class="subsection">Что такое эмбеддинги и зачем они нужны?</h3>
+      <p>
+        Числовой индекс — всего лишь метка. Трансформеру нужно <em>смысловое</em> представление.
+        Для этого каждому токену сопоставляется вектор вещественных чисел — <strong>эмбеддинг</strong>.
+        Это просто строка большой обучаемой таблицы (embedding matrix) размером
+        \(\text{vocab\_size} \times d_{\text{model}}\).
+      </p>
+      <div class="step-box">
+        <div class="overflow-x-auto">
+          <table>
+            <thead>
+              <tr><th>Токен</th><th>Индекс</th><th>Эмбеддинг (d_model = 4, упрощённо)</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>кот</td><td>156</td><td>[0.23, −0.71, 0.44, 0.88]</td></tr>
+              <tr><td>собака</td><td>782</td><td>[0.21, −0.68, 0.51, 0.85]</td></tr>
+              <tr><td>стол</td><td>341</td><td>[−0.55, 0.33, −0.12, 0.09]</td></tr>
+              <tr><td>сидит</td><td>892</td><td>[0.10, 0.05, −0.80, 0.30]</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="text-xs text-gray-400 mt-2">
+          Заметьте: «кот» и «собака» имеют похожие векторы (оба — животные). 
+          Сеть сама учится таким представлениям в процессе обучения.
+        </p>
+      </div>
+
+      <h3 class="subsection">Размерность d_model</h3>
+      <p>
+        <code class="inline">d_model</code> — ключевой гиперпараметр, определяющий «ширину»
+        всей архитектуры. Все векторы внутри трансформера имеют размерность \(d_{\text{model}}\):
+        эмбеддинги, выходы слоёв внимания, выходы FFN — всё.
+      </p>
+      <div class="overflow-x-auto">
+        <table>
+          <thead><tr><th>Модель</th><th>d_model</th><th>Параметры</th></tr></thead>
+          <tbody>
+            <tr><td>GPT-1</td><td>768</td><td>117M</td></tr>
+            <tr><td>GPT-2 (small)</td><td>768</td><td>117M</td></tr>
+            <tr><td>GPT-2 (large)</td><td>1280</td><td>774M</td></tr>
+            <tr><td>GPT-3</td><td>12288</td><td>175B</td></tr>
+            <tr><td>Наш мини-GPT</td><td>128</td><td>~300K</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="mt-3">
+        После получения эмбеддингов токенов к ним <em>прибавляются</em> позиционные кодировки
+        (подробно разберём в следующем разделе). Результирующий тензор — матрица размером
+        \([\text{seq\_len} \times d_{\text{model}}]\) — и является «входом» в первый блок трансформера.
+      </p>
+    </section>
+
+
+    <!-- ═══════════════════════════════════════════════════ -->
+    <!-- SECTION 4: Positional Encoding                     -->
+    <!-- ═══════════════════════════════════════════════════ -->
+    <section id="section-4" class="section-card">
+      <h2 class="section-title">4. Positional Encoding (Позиционные Кодировки)</h2>
+
+      <h3 class="subsection">Проблема: трансформер не знает порядок токенов</h3>
+      <p>
+        В RNN порядок был встроен в саму архитектуру — токены обрабатывались один за другим.
+        Трансформер обрабатывает <em>все токены параллельно</em>. Это значит, что без дополнительной
+        информации предложения «кот ест рыбу» и «рыбу ест кот» были бы для него одинаковы!
+      </p>
+      <div class="warn-box">
+        <strong>Проблема:</strong> механизм self-attention рассматривает набор векторов
+        без понятия о порядке. Перестановка токенов не меняет результат attention-механизма
+        (только меняет строки матрицы). Нам нужно явно закодировать позицию.
+      </div>
+
+      <h3 class="subsection">Решение: синусоидальные позиционные кодировки</h3>
+      <p>
+        Авторы оригинальной статьи предложили добавлять к эмбеддингу каждого токена
+        специальный вектор — <strong>позиционную кодировку</strong> (positional encoding, PE).
+        Этот вектор уникален для каждой позиции и имеет ту же размерность \(d_{\text{model}}\).
+      </p>
+      <p>Формулы для синусоидальных кодировок:</p>
+      <div class="step-box text-center my-4">
+        $$PE_{(pos,\, 2i)} = \sin\!\left(\frac{pos}{10000^{\,2i/d_{\text{model}}}}\right)$$
+        $$PE_{(pos,\, 2i+1)} = \cos\!\left(\frac{pos}{10000^{\,2i/d_{\text{model}}}}\right)$$
+      </div>
+      <p>
+        Где: <code class="inline">pos</code> — позиция токена в последовательности (0, 1, 2, …),
+        <code class="inline">i</code> — индекс измерения в векторе (0, 1, …, d_model/2−1),
+        <code class="inline">d_model</code> — размерность модели.
+      </p>
+
+      <h3 class="subsection">Почему именно синус и косинус?</h3>
+      <ul class="content-list">
+        <li>
+          <strong>Разные частоты.</strong>
+          При маленьком \(i\) знаменатель \(10000^{2i/d}\) близок к 1 — функция быстро осциллирует
+          (изменяется от позиции к позиции). При большом \(i\) знаменатель огромный — функция очень медленно меняется.
+          Это как часы: секундная стрелка (высокая частота) и часовая стрелка (низкая частота) вместе
+          однозначно определяют время.
+        </li>
+        <li>
+          <strong>Относительные позиции через линейные преобразования.</strong>
+          Из свойств тригонометрии: \(\sin(a+b) = \sin a \cos b + \cos a \sin b\).
+          Это означает, что PE(pos+k) можно выразить как линейное преобразование PE(pos) — 
+          модель может легко научиться рассуждать об относительных расстояниях.
+        </li>
+        <li>
+          <strong>Ограниченный диапазон.</strong>
+          Синус и косинус всегда в диапазоне [−1, +1] — нет взрыва значений.
+        </li>
+        <li>
+          <strong>Обобщение на длины, не виданные при обучении</strong> (в отличие от обучаемых PE).
+        </li>
+      </ul>
+
+      <h3 class="subsection">Наглядный пример: предложение «кот сидит дома»</h3>
+      <p>
+        Пусть \(d_{\text{model}} = 8\). Рассчитаем PE для первых трёх позиций (pos = 0, 1, 2):
+      </p>
+      <div class="overflow-x-auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Позиция (pos)</th>
+              <th>Токен</th>
+              <th>i=0 (sin)</th><th>i=0 (cos)</th>
+              <th>i=1 (sin)</th><th>i=1 (cos)</th>
+              <th>i=2 (sin)</th><th>i=2 (cos)</th>
+              <th>i=3 (sin)</th><th>i=3 (cos)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>0</td><td>кот</td>
+              <td>0.000</td><td>1.000</td>
+              <td>0.000</td><td>1.000</td>
+              <td>0.000</td><td>1.000</td>
+              <td>0.000</td><td>1.000</td>
+            </tr>
+            <tr>
+              <td>1</td><td>сидит</td>
+              <td>0.841</td><td>0.540</td>
+              <td>0.100</td><td>0.995</td>
+              <td>0.010</td><td>0.9999</td>
+              <td>0.001</td><td>0.99999</td>
+            </tr>
+            <tr>
+              <td>2</td><td>дома</td>
+              <td>0.909</td><td>−0.416</td>
+              <td>0.198</td><td>0.980</td>
+              <td>0.020</td><td>0.9998</td>
+              <td>0.002</td><td>0.99999</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="mt-3 text-sm text-gray-400">
+        Первые измерения (i=0) быстро меняются — хорошо различают близкие позиции.
+        Последние измерения (i=3) почти постоянны — кодируют «глобальный порядок».
+      </p>
+      <div class="info-box">
+        <strong>Итог:</strong> входной вектор токена = embedding(токен) + PE(позиция).
+        Оба имеют размерность \(d_{\text{model}}\), их просто складывают поэлементно.
+        После этого трансформер «знает» и смысл токена, и его положение.
+      </div>
+      <p>
+        <strong>Практика:</strong> многие современные модели (GPT-2, LLaMA) используют
+        <em>обучаемые</em> позиционные эмбеддинги или относительные кодировки (RoPE, ALiBi),
+        но синусоидальный PE из оригинальной статьи до сих пор работает отлично.
+      </p>
+    </section>
+
+
+    <!-- ═══════════════════════════════════════════════════ -->
+    <!-- SECTION 5: Self-Attention (КЛЮЧЕВОЙ РАЗДЕЛ)        -->
+    <!-- ═══════════════════════════════════════════════════ -->
+    <section id="section-5" class="section-card">
+      <h2 class="section-title">5. Self-Attention — Ключевой Механизм ⭐</h2>
+
+      <h3 class="subsection">Интуиция: каждое слово «смотрит» на остальные</h3>
+      <p>
+        Представьте предложение: <em>«Банк выдал кредит, потому что он был надёжным».</em>
+        Что означает «он»? «Банк» или «кредит»? Человек легко понимает: «он» = «банк».
+        Self-attention позволяет токену «он» «посмотреть» на все остальные слова и
+        определить, с каким из них он сильнее всего связан по контексту.
+      </p>
+      <div class="info-box">
+        <strong>Формула self-attention:</strong>
+        $$\text{Attention}(Q, K, V) = \text{softmax}\!\left(\frac{QK^T}{\sqrt{d_k}}\right) V$$
+      </div>
+
+      <h3 class="subsection">Query, Key, Value: аналогия с библиотекой</h3>
+      <p>
+        Механизм внимания использует три типа векторов для каждого токена:
+      </p>
+      <div class="step-box">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-indigo-900 bg-opacity-40 rounded-lg p-3">
+            <div class="text-indigo-300 font-bold mb-1">🔍 Query (Запрос)</div>
+            <p class="text-sm text-gray-300 m-0">
+              «Что я ищу?» Это то, что данный токен «хочет найти» в других токенах.
+              Как <em>поисковый запрос</em> в Google: «найди мне информацию о...»
+            </p>
+          </div>
+          <div class="bg-purple-900 bg-opacity-40 rounded-lg p-3">
+            <div class="text-purple-300 font-bold mb-1">🗝️ Key (Ключ)</div>
+            <p class="text-sm text-gray-300 m-0">
+              «Что я предлагаю?» Каждый токен выставляет свой «ярлык», описывающий,
+              что он содержит. Как <em>заголовок документа</em> в поисковой системе.
+            </p>
+          </div>
+          <div class="bg-blue-900 bg-opacity-40 rounded-lg p-3">
+            <div class="text-blue-300 font-bold mb-1">💎 Value (Значение)</div>
+            <p class="text-sm text-gray-300 m-0">
+              «Что я передам, если меня выберут?» Фактическая информация, которую
+              токен передаёт запросившему. Как <em>содержимое документа</em>.
+            </p>
+          </div>
+        </div>
+        <p class="text-sm text-gray-400 mt-3 mb-0">
+          <strong>Аналогия с базой данных:</strong> Q — это запрос SELECT, K — это индексы таблицы,
+          V — это данные в ячейках. «Совпадение» Q и K определяет, сколько V нужно «вернуть».
+        </p>
+      </div>
+
+      <h3 class="subsection">Пошаговое вычисление Self-Attention</h3>
+
+      <div class="step-box">
+        <div class="flex items-start mb-2">
+          <span class="step-num">1</span>
+          <strong class="text-white">Линейные проекции: получение Q, K, V</strong>
+        </div>
+        <p class="ml-8 mb-0">
+          У нас есть входная матрица \(X\) размером \([T \times d_{\text{model}}]\) (T токенов, каждый — вектор d_model).
+          Умножаем на три обучаемые матрицы весов:
+        </p>
+        $$Q = X \cdot W_Q, \quad K = X \cdot W_K, \quad V = X \cdot W_V$$
+        <p class="ml-8 mb-0 text-sm text-gray-400">
+          Где \(W_Q, W_K, W_V \in \mathbb{R}^{d_{\text{model}} \times d_k}\).
+          Это три независимых «линзы», через которые модель смотрит на входные данные.
+        </p>
+      </div>
+
+      <div class="step-box">
+        <div class="flex items-start mb-2">
+          <span class="step-num">2</span>
+          <strong class="text-white">Вычисление scores = Q × K\(^T\)</strong>
+        </div>
+        <p class="ml-8 mb-0">
+          Перемножаем Query каждого токена на Key каждого другого токена.
+          Результат — матрица \([T \times T]\), где элемент \([i, j]\) — «насколько токен \(i\) заинтересован в токене \(j\)».
+        </p>
+        $$\text{scores} = Q \cdot K^T \quad \in \mathbb{R}^{T \times T}$$
+        <p class="ml-8 mb-0 text-sm text-gray-400">
+          По сути — скалярное произведение запроса на ключ. Чем они «похожи» (сонаправлены),
+          тем выше оценка.
+        </p>
+      </div>
+
+      <div class="step-box">
+        <div class="flex items-start mb-2">
+          <span class="step-num">3</span>
+          <strong class="text-white">Масштабирование: делим на \(\sqrt{d_k}\)</strong>
+        </div>
+        <p class="ml-8 mb-0">
+          $$\text{scores\_scaled} = \frac{QK^T}{\sqrt{d_k}}$$
+        </p>
+        <div class="ml-8 warn-box">
+          <strong>Зачем делить на \(\sqrt{d_k}\)?</strong><br/>
+          Скалярное произведение растёт пропорционально размерности \(d_k\). При большом \(d_k\)
+          значения scores становятся очень большими → после softmax получается почти one-hot вектор
+          (почти всё внимание на одном токене, градиенты почти нулевые, обучение замирает).
+          Деление на \(\sqrt{d_k}\) нормирует масштаб и сохраняет градиенты здоровыми.
+        </div>
+      </div>
+
+      <div class="step-box">
+        <div class="flex items-start mb-2">
+          <span class="step-num">4</span>
+          <strong class="text-white">Softmax: превращаем в вероятности</strong>
+        </div>
+        <p class="ml-8 mb-0">
+          Применяем softmax по строкам матрицы scores. Каждая строка превращается в вектор
+          неотрицательных чисел, сумма которых равна 1 — это <em>веса внимания</em>.
+        </p>
+        $$\text{weights} = \text{softmax}\!\left(\frac{QK^T}{\sqrt{d_k}}\right) \quad \in \mathbb{R}^{T \times T}$$
+        <p class="ml-8 mb-0 text-sm text-gray-400">
+          weights[i][j] = «насколько (в долях от 1) токен i уделяет внимание токену j».
+        </p>
+      </div>
+
+      <div class="step-box">
+        <div class="flex items-start mb-2">
+          <span class="step-num">5</span>
+          <strong class="text-white">Взвешенная сумма: умножаем на V</strong>
+        </div>
+        <p class="ml-8 mb-0">
+          Для каждого токена берём взвешенную сумму Value-векторов:
+        </p>
+        $$\text{output} = \text{weights} \cdot V \quad \in \mathbb{R}^{T \times d_k}$$
+        <p class="ml-8 mb-0 text-sm text-gray-400">
+          Каждый выходной вектор — это «смесь» Value-векторов всех токенов, где
+          коэффициенты смешивания определяются весами внимания.
+        </p>
+      </div>
+
+      <h3 class="subsection">Конкретный числовой пример: 3 слова × 4 измерения</h3>
+      <p>Возьмём предложение из трёх слов: <strong>«кот сидит дома»</strong>. Пусть \(d_{\text{model}} = 4\), \(d_k = 4\).</p>
+      <p><strong>Шаг 1. Входная матрица X (эмбеддинги):</strong></p>
+      <div class="overflow-x-auto">
+        <table>
+          <thead><tr><th>Токен</th><th>dim 0</th><th>dim 1</th><th>dim 2</th><th>dim 3</th></tr></thead>
+          <tbody>
+            <tr><td>кот (pos 0)</td><td>1.0</td><td>0.0</td><td>1.0</td><td>0.0</td></tr>
+            <tr><td>сидит (pos 1)</td><td>0.0</td><td>1.0</td><td>0.0</td><td>1.0</td></tr>
+            <tr><td>дома (pos 2)</td><td>1.0</td><td>1.0</td><td>0.0</td><td>0.0</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="mt-3"><strong>Шаг 2. Допустим W_Q = W_K = W_V = I (единичная, для простоты). Тогда Q = K = V = X.</strong></p>
+      <p><strong>Шаг 3. Матрица scores = Q × K\(^T\):</strong></p>
+      <div class="overflow-x-auto">
+        <table>
+          <thead><tr><th>→</th><th>кот</th><th>сидит</th><th>дома</th></tr></thead>
+          <tbody>
+            <tr><td><strong>кот</strong></td><td>2.0</td><td>0.0</td><td>1.0</td></tr>
+            <tr><td><strong>сидит</strong></td><td>0.0</td><td>2.0</td><td>1.0</td></tr>
+            <tr><td><strong>дома</strong></td><td>1.0</td><td>1.0</td><td>2.0</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="mt-3"><strong>Шаг 4. После деления на \(\sqrt{4} = 2\):</strong></p>
+      <div class="overflow-x-auto">
+        <table>
+          <thead><tr><th>→</th><th>кот</th><th>сидит</th><th>дома</th></tr></thead>
+          <tbody>
+            <tr><td><strong>кот</strong></td><td>1.0</td><td>0.0</td><td>0.5</td></tr>
+            <tr><td><strong>сидит</strong></td><td>0.0</td><td>1.0</td><td>0.5</td></tr>
+            <tr><td><strong>дома</strong></td><td>0.5</td><td>0.5</td><td>1.0</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="mt-3"><strong>Шаг 5. После Softmax (веса внимания):</strong></p>
+      <div class="overflow-x-auto">
+        <table>
+          <thead><tr><th>→</th><th>кот</th><th>сидит</th><th>дома</th></tr></thead>
+          <tbody>
+            <tr><td><strong>кот</strong></td><td>0.506</td><td>0.186</td><td>0.308</td></tr>
+            <tr><td><strong>сидит</strong></td><td>0.186</td><td>0.506</td><td>0.308</td></tr>
+            <tr><td><strong>дома</strong></td><td>0.277</td><td>0.277</td><td>0.446</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="info-box mt-3">
+        <strong>Читаем результат:</strong> «кот» больше всего внимания уделяет <em>себе</em> (0.506),
+        чуть меньше — «дома» (0.308), меньше всего — «сидит» (0.186). «Дома» уделяет относительно
+        равное внимание всем трём. Итоговый вектор каждого токена — это взвешенная смесь всех
+        Value-векторов с этими весами.
+      </div>
+    </section>
+
+
+    <!-- ═══════════════════════════════════════════════════ -->
+    <!-- SECTION 6: Multi-Head Attention                    -->
+    <!-- ═══════════════════════════════════════════════════ -->
+    <section id="section-6" class="section-card">
+      <h2 class="section-title">6. Multi-Head Attention</h2>
+
+      <h3 class="subsection">Зачем нужно несколько «голов»?</h3>
+      <p>
+        Одна голова внимания — это одна «точка зрения» на текст. Но у текста много разных аспектов:
+        синтаксические связи, семантическое сходство, кореференция (местоимения), временные отношения...
+        Один механизм внимания не может одновременно хорошо уловить всё это.
+      </p>
+      <div class="step-box">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-indigo-900 bg-opacity-30 rounded p-3">
+            <div class="text-indigo-300 font-semibold text-sm mb-1">Голова 1: Синтаксис</div>
+            <p class="text-xs text-gray-300 m-0">«кот» → [подлежащее] сильно связан с «сидит» [глагол]</p>
+          </div>
+          <div class="bg-purple-900 bg-opacity-30 rounded p-3">
+            <div class="text-purple-300 font-semibold text-sm mb-1">Голова 2: Семантика</div>
+            <p class="text-xs text-gray-300 m-0">«кот» → [животное] связан с «коврик» [предмет мебели, где сидят]</p>
+          </div>
+          <div class="bg-blue-900 bg-opacity-30 rounded p-3">
+            <div class="text-blue-300 font-semibold text-sm mb-1">Голова 3: Кореференция</div>
+            <p class="text-xs text-gray-300 m-0">«он» → сильно связан с «банк» (а не «кредит»)</p>
+          </div>
+          <div class="bg-green-900 bg-opacity-30 rounded p-3">
+            <div class="text-green-300 font-semibold text-sm mb-1">Голова 4: Позиция</div>
+            <p class="text-xs text-gray-300 m-0">Отслеживает близость токенов (n-gramm структуры)</p>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="subsection">Как работает Multi-Head Attention?</h3>
+      <p>
+        Вместо одного большого self-attention с \(d_k = d_{\text{model}}\) запускаем
+        <strong>h параллельных голов</strong>, каждая с \(d_k = d_{\text{model}} / h\).
+        Каждая голова имеет свои независимые веса \(W_Q^{(i)}, W_K^{(i)}, W_V^{(i)}\).
+      </p>
+      <div class="diagram">
+ Вход X  [T × d_model]
+    │
+    ├──── Head 1 ────► Attention(XW_Q¹, XW_K¹, XW_V¹) → [T × d_k]  ─┐
+    ├──── Head 2 ────► Attention(XW_Q², XW_K², XW_V²) → [T × d_k]    │
+    ├──── Head 3 ────► Attention(XW_Q³, XW_K³, XW_V³) → [T × d_k]    │ Concat
+    └──── Head h ────► Attention(XW_Qʰ, XW_Kʰ, XW_Vʰ) → [T × d_k]  ─┘
+                                                                         │
+                                                              [T × (h · d_k)]
+                                                              = [T × d_model]
+                                                                         │
+                                                            × W_O (проекция)
+                                                                         │
+                                                             Выход [T × d_model]
+      </div>
+      <p>После конкатенации результатов всех голов применяется финальная линейная проекция \(W_O\):</p>
+      <div class="step-box text-center">
+        $$\text{MultiHead}(Q, K, V) = \text{Concat}(\text{head}_1, \ldots, \text{head}_h) \cdot W_O$$
+        $$\text{где } \text{head}_i = \text{Attention}(Q W_Q^i,\; K W_K^i,\; V W_V^i)$$
+      </div>
+
+      <h3 class="subsection">Зачем проекция W_O?</h3>
+      <p>
+        Конкатенация голов даёт вектор размером \(h \cdot d_k = d_{\text{model}}\), но информация
+        в нём «разрезана» — каждые \(d_k\) измерений независимы друг от друга. Финальная проекция
+        \(W_O \in \mathbb{R}^{d_{\text{model}} \times d_{\text{model}}}\) позволяет всем головам
+        «переговорить» между собой и создать единое интегрированное представление.
+      </p>
+
+      <h3 class="subsection">Практика: параметры в нашем мини-GPT</h3>
+      <div class="overflow-x-auto">
+        <table>
+          <thead><tr><th>Параметр</th><th>Значение</th><th>Пояснение</th></tr></thead>
+          <tbody>
+            <tr><td>d_model</td><td>128</td><td>Ширина модели</td></tr>
+            <tr><td>n_heads (h)</td><td>4</td><td>Кол-во голов</td></tr>
+            <tr><td>d_k = d_model / h</td><td>32</td><td>Размерность одной головы</td></tr>
+            <tr><td>Параметров в MultiHead</td><td>4 × (128×32×3 + 128×128)</td><td>≈ 65K</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════ -->
+    <!-- SECTION 7: Masked Self-Attention                   -->
+    <!-- ═══════════════════════════════════════════════════ -->
+    <section id="section-7" class="section-card">
+      <h2 class="section-title">7. Masked Self-Attention (для Декодера)</h2>
+
+      <h3 class="subsection">Почему нужна маска?</h3>
+      <p>
+        Во время обучения мы подаём всю целевую последовательность сразу (не токен за токеном),
+        чтобы использовать параллелизм GPU. Но есть проблема: при предсказании токена на позиции
+        \(t\) модель <strong>не должна видеть</strong> токены с позиций \(t+1, t+2, \ldots\) —
+        это было бы «жульничеством». В реальной генерации этих токенов ещё не существует.
+      </p>
+      <div class="warn-box">
+        <strong>Проблема без маски:</strong> если при обучении предсказывать слово «сидит» в позиции 1,
+        а модель уже видит «сидит» в той же позиции — она просто выучит копировать следующий токен,
+        не обучившись реально предсказывать будущее.
+      </div>
+
+      <h3 class="subsection">Как реализована маска?</h3>
+      <p>
+        Перед применением softmax к матрице scores ставим маску: заполняем верхнетреугольную часть
+        матрицы значением \(-\infty\). После softmax: \(e^{-\infty} = 0\), то есть нулевые веса.
+      </p>
+      <div class="diagram">
+ Матрица scores для 4 токенов (до маски):
+
+        кот  сидит  на  коврике
+ кот  [ 2.1   0.3  1.2   0.8 ]
+ сидит[ 0.5   1.9  0.7   0.4 ]
+ на   [ 1.1   0.6  2.3   0.9 ]
+ ковр [ 0.8   1.2  0.4   2.5 ]
+
+
+ Треугольная маска (1 = смотреть, 0 = запрещено):
+
+      кот  сидит  на  коврике
+ кот  [ 1     0    0     0  ]
+ сидит[ 1     1    0     0  ]
+ на   [ 1     1    1     0  ]
+ ковр [ 1     1    1     1  ]
+
+
+ Применяем: где маска=0, ставим -∞:
+
+        кот   сидит    на  коврике
+ кот  [ 2.1   -inf  -inf    -inf ]
+ сидит[ 0.5    1.9  -inf    -inf ]
+ на   [ 1.1    0.6   2.3    -inf ]
+ ковр [ 0.8    1.2   0.4     2.5 ]
+
+
+ После softmax:
+
+        кот  сидит    на  коврике
+ кот  [1.00   0.00  0.00   0.00 ]   ← видит только себя
+ сидит[0.33   0.67  0.00   0.00 ]   ← видит кот + себя
+ на   [0.28   0.18  0.54   0.00 ]   ← видит кот, сидит, себя
+ ковр [0.18   0.27  0.14   0.41 ]   ← видит всё
+      </div>
+      <p>
+        Теперь токен «на» при вычислении своего представления может использовать только
+        «кот», «сидит» и себя — но не «коврике» (будущее). Это называется
+        <strong>авторегрессионным</strong> (autoregressive) или <strong>causal attention</strong>.
+      </p>
+      <p>
+        В PyTorch это реализуется через <code class="inline">torch.tril()</code> — нижнетреугольная
+        матрица из единиц, а верхняя часть заполняется <code class="inline">float('-inf')</code>
+        с помощью <code class="inline">masked_fill()</code>.
+      </p>
+    </section>
+
+
+    <!-- ═══════════════════════════════════════════════════ -->
+    <!-- SECTION 8: Feed-Forward Network                    -->
+    <!-- ═══════════════════════════════════════════════════ -->
+    <section id="section-8" class="section-card">
+      <h2 class="section-title">8. Feed-Forward Network (FFN)</h2>
+
+      <h3 class="subsection">Структура FFN</h3>
+      <p>
+        После слоя внимания каждый токен проходит через <strong>позиционно-независимую</strong>
+        (position-wise) Feed-Forward сеть. «Позиционно-независимую» означает, что одни и те же
+        веса применяются к каждой позиции отдельно — как свёрточный слой с ядром 1×1.
+      </p>
+      <p>Структура: два линейных слоя с нелинейной активацией между ними:</p>
+      <div class="step-box text-center">
+        $$\text{FFN}(x) = W_2 \cdot \text{ReLU}(W_1 \cdot x + b_1) + b_2$$
+      </div>
+      <div class="diagram">
+ Один токен x ∈ ℝ^d_model
+
+ x → [Linear: d_model → d_ff] → ReLU → [Linear: d_ff → d_model] → output
+
+ d_model = 128  (наш мини-GPT)
+ d_ff    = 512  (в 4 раза больше d_model)
+
+ Параметры FFN: 128×512 + 512 + 512×128 + 128 = 131,200
+      </div>
+
+      <h3 class="subsection">Зачем нужен FFN после внимания?</h3>
+      <p>
+        Self-attention — это по сути <em>взвешенное усреднение</em>: оно агрегирует информацию,
+        но само по себе является линейной операцией (при фиксированных весах внимания).
+        FFN добавляет нелинейность и позволяет модели «переработать» полученную информацию:
+      </p>
+      <ul class="content-list">
+        <li><strong>Внимание</strong> отвечает за вопрос «откуда берём информацию» — агрегация по позициям.</li>
+        <li><strong>FFN</strong> отвечает за вопрос «что с ней делаем» — обработка внутри каждой позиции.</li>
+        <li>Исследования показывают, что FFN хранит <em>фактические знания</em> (factual knowledge): «Париж — столица Франции».</li>
+        <li>Расширение в 4 раза (d_ff = 4 × d_model) создаёт «скрытое пространство» для сложных трансформаций.</li>
+      </ul>
+      <div class="info-box">
+        <strong>ReLU vs GELU:</strong> оригинальная статья использует ReLU. Современные модели
+        (GPT-2, GPT-3, LLaMA) используют GELU (Gaussian Error Linear Unit) — более гладкая
+        аппроксимация ReLU, которая немного лучше работает на практике. В нашем коде мы используем
+        ReLU для простоты.
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════ -->
+    <!-- SECTION 9: Layer Normalization и Residual          -->
+    <!-- ═══════════════════════════════════════════════════ -->
+    <section id="section-9" class="section-card">
+      <h2 class="section-title">9. Layer Normalization и Residual Connections</h2>
+
+      <h3 class="subsection">Residual Connections (Skip-Connections)</h3>
+      <p>
+        Идея из ResNet (2015): добавить «прямой путь» мимо каждого подслоя.
+        Вместо <code class="inline">x = SubLayer(x)</code> пишем:
+      </p>
+      <div class="step-box text-center">
+        $$x = x + \text{SubLayer}(x)$$
+      </div>
+      <p>
+        Зачем? При обратном распространении градиент может идти по двум путям:
+        (1) через подслой (длинный путь) и (2) напрямую через «+» (короткий путь).
+        Короткий путь гарантирует, что градиент не затухает даже в самых глубоких сетях.
+        Это позволяет обучать сети с 10-100+ слоями.
+      </p>
+      <div class="diagram">
+   x ─────────────────────────────────────────────────────► (+)──► x'
+         │                                                    ↑
+         └──► [SubLayer: Attention или FFN] ─────────────────┘
+
+   Градиент при backprop:
+   ∂loss/∂x = ∂loss/∂x' · (1 + ∂SubLayer/∂x)
+                              ↑              ↑
+                        "прямой путь"  "через слой"
+   
+   Даже если ∂SubLayer/∂x ≈ 0 (затухание), градиент всё равно течёт!
+      </div>
+
+      <h3 class="subsection">Layer Normalization</h3>
+      <p>
+        Layer Norm нормализует активации <em>внутри одного примера</em> (по измерениям d_model),
+        в отличие от Batch Norm, который нормализует по батчу:
+      </p>
+      <div class="step-box text-center">
+        $$\text{LayerNorm}(x) = \gamma \cdot \frac{x - \mu}{\sigma + \varepsilon} + \beta$$
+      </div>
+      <p>
+        Где \(\mu\) и \(\sigma\) — среднее и стандартное отклонение по измерениям \(d_{\text{model}}\)
+        для данного токена, \(\gamma\) и \(\beta\) — обучаемые параметры масштаба и сдвига.
+      </p>
+      <p>Зачем нормализация слоя, а не батча?</p>
+      <ul class="content-list">
+        <li>Батч-норм зависит от размера батча — нестабилен при маленьких батчах.</li>
+        <li>В авторегрессионной генерации батч может быть равен 1.</li>
+        <li>Layer Norm работает одинаково при любом размере батча.</li>
+      </ul>
+
+      <h3 class="subsection">Pre-LN vs Post-LN: в оригинале и на практике</h3>
+      <div class="step-box">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <div class="text-yellow-400 font-semibold mb-2">Post-LN (оригинальная статья)</div>
+            <div class="diagram text-xs" style="padding: 0.75rem;">
+x → [SubLayer] → (+) → [LayerNorm] → x'
+            </div>
+            <p class="text-sm text-gray-400 mt-2">Нормализация <em>после</em> суммирования. Труднее обучать — нужен warm-up.</p>
+          </div>
+          <div>
+            <div class="text-green-400 font-semibold mb-2">Pre-LN (современная практика)</div>
+            <div class="diagram text-xs" style="padding: 0.75rem;">
+x → [LayerNorm] → [SubLayer] → (+) → x'
+            </div>
+            <p class="text-sm text-gray-400 mt-2">Нормализация <em>перед</em> подслоем. Стабильнее, не требует warm-up. GPT-2, LLaMA используют это.</p>
+          </div>
+        </div>
+      </div>
+      <div class="success-box">
+        <strong>Полная формула одного трансформерного блока (Pre-LN):</strong><br/>
+        <div class="mt-2 text-center">
+        $$x_1 = x + \text{MultiHeadAttn}(\text{LN}(x))$$
+        $$x_2 = x_1 + \text{FFN}(\text{LN}(x_1))$$
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ═══════════════════════════════════════════════════ -->
+    <!-- SECTION 10: Собираем всё вместе                    -->
+    <!-- ═══════════════════════════════════════════════════ -->
+    <section id="section-10" class="section-card">
+      <h2 class="section-title">10. Собираем Всё Вместе</h2>
+
+      <h3 class="subsection">Поток данных через один трансформерный блок</h3>
+      <div class="diagram">
+ Входной тензор x: [Batch × T × d_model]
+         │
+         ▼
+ ┌──────────────────────────────────────┐
+ │           TRANSFORMER BLOCK           │
+ │                                      │
+ │  x ──► LayerNorm ──► MultiHead ──► (+) ──► x₁
+ │  ↑                   Attention        │
+ │  └───────────────────────────────────┘  (residual)
+ │                                      │
+ │  x₁──► LayerNorm ──► Feed-Forward ──► (+) ──► x₂
+ │  ↑                                    │
+ │  └───────────────────────────────────┘  (residual)
+ └──────────────────────────────────────┘
+         │
+ Выходной тензор x₂: [Batch × T × d_model]
+      </div>
+
+      <h3 class="subsection">Стек из N слоёв</h3>
+      <p>
+        Один трансформерный блок применяется последовательно N раз. Каждый блок
+        имеет свои независимые веса. Глубина сети (N) — ключевой фактор мощности модели:
+      </p>
+      <div class="overflow-x-auto">
+        <table>
+          <thead><tr><th>Модель</th><th>N (слоёв)</th><th>d_model</th><th>h (голов)</th></tr></thead>
+          <tbody>
+            <tr><td>Оригинал. Transformer</td><td>6</td><td>512</td><td>8</td></tr>
+            <tr><td>BERT-base</td><td>12</td><td>768</td><td>12</td></tr>
+            <tr><td>GPT-2 (large)</td><td>36</td><td>1280</td><td>20</td></tr>
+            <tr><td>GPT-3</td><td>96</td><td>12288</td><td>96</td></tr>
+            <tr><td>Наш мини-GPT</td><td>4</td><td>128</td><td>4</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="subsection">Финальная голова: Linear + Softmax</h3>
+      <p>
+        После последнего трансформерного блока мы имеем матрицу
+        \([\text{Batch} \times T \times d_{\text{model}}]\). Для предсказания следующего
+        токена нам нужно превратить вектор каждой позиции в вероятностное распределение
+        по словарю.
+      </p>
+      <div class="diagram">
+ Выход N-го блока: [B × T × d_model]
+         │
+         ▼
+    LayerNorm (финальная нормализация)
+         │
+         ▼
+    Linear(d_model → vocab_size)   ← "Language Model Head"
+         │
+         ▼
+    logits: [B × T × vocab_size]  ← ненормализованные "баллы" для каждого токена
+         │
+         ▼
+    Softmax → вероятности P(следующий токен | контекст)
+
+ Во время обучения используем CrossEntropyLoss(logits, targets)
+ Во время инференса выбираем (или семплируем) токен с наибольшей вероятностью
+      </div>
+
+      <h3 class="subsection">Полная архитектура нашего мини-GPT</h3>
+      <div class="diagram">
+ Входные токены (ids): [B × T]
+         │
+ ┌───────▼───────────────────────────────────┐
+ │  token_embedding [vocab_size × d_model]   │
+ │  + position_embedding [T × d_model]       │
+ └───────────────────────────────────────────┘
+         │ x: [B × T × 128]
+         │
+ ┌───────▼───────────────────┐
+ │  TransformerBlock #1      │
+ │  (MaskedMHA + FFN)        │
+ └───────────────────────────┘
+         │
+ ┌───────▼───────────────────┐
+ │  TransformerBlock #2      │
+ └───────────────────────────┘
+         │
+ ┌───────▼───────────────────┐
+ │  TransformerBlock #3      │
+ └───────────────────────────┘
+         │
+ ┌───────▼───────────────────┐
+ │  TransformerBlock #4      │
+ └───────────────────────────┘
+         │ [B × T × 128]
+         │
+ LayerNorm(128)
+         │
+ Linear(128 → vocab_size)
+         │ logits: [B × T × vocab_size]
+         │
+ CrossEntropyLoss (обучение) / Softmax + Sample (генерация)
+      </div>
+    </section>
+
+
+    <!-- ═══════════════════════════════════════════════════ -->
+    <!-- SECTION 11: Полный код мини-GPT на Python          -->
+    <!-- ═══════════════════════════════════════════════════ -->
+    <section id="section-11" class="section-card">
+      <h2 class="section-title">11. Полный Код Мини-GPT на Python (PyTorch)</h2>
+      <p>
+        Ниже представлен полный, запускаемый код символьного языкового моделирования на основе
+        трансформера. Каждая строка снабжена подробным комментарием на русском языке.
+        Сохраните файл как <code class="inline">mini_gpt.py</code> и запустите командой
+        <code class="inline">python mini_gpt.py</code>.
+      </p>
+      <div class="warn-box">
+        <strong>Требования:</strong> Python 3.8+, PyTorch 2.0+ (pip install torch).
+        Без GPU обучение займёт несколько минут. С GPU — секунды.
+      </div>
+<pre class="language-python"><code class="language-python">import torch
+import torch.nn as nn
+import torch.nn.functional as F
+import numpy as np
+
+# ============================================================
+# ГИПЕРПАРАМЕТРЫ
+# ============================================================
+BLOCK_SIZE = 64      # длина контекста (сколько символов видит модель)
+BATCH_SIZE = 32      # размер батча
+D_MODEL = 128        # размерность эмбеддингов (d_model)
+N_HEADS = 4          # количество голов внимания
+N_LAYERS = 4         # количество блоков трансформера
+D_FF = 512           # размерность feed-forward слоя
+DROPOUT = 0.1        # вероятность dropout
+LEARNING_RATE = 3e-4 # скорость обучения
+MAX_ITERS = 5000     # количество итераций обучения
+EVAL_INTERVAL = 500  # как часто выводить loss
+DEVICE = 'cuda' if torch.cuda.is_available() else 'cpu'
+
+# ============================================================
+# ДАННЫЕ: используем небольшой текст
+# ============================================================
+# Простой текстовый корпус для демонстрации
+text = """
+Дорогой Иван Иванович! Жизнь прекрасна и удивительна.
+Сегодня я хочу рассказать тебе о трансформерах.
+Трансформеры - это нейронные сети, которые произвели революцию в обработке текста.
+Главная идея трансформера - механизм внимания (attention mechanism).
+Каждый токен в последовательности может напрямую взаимодействовать с любым другим токеном.
+Это позволяет модели улавливать дальние зависимости в тексте намного эффективнее, чем RNN.
+В рекуррентных сетях информация передаётся последовательно, шаг за шагом.
+В трансформере все токены обрабатываются параллельно, что ускоряет обучение.
+Позиционные кодировки помогают модели понимать порядок слов в предложении.
+Механизм multi-head attention позволяет модели смотреть на текст с разных точек зрения.
+"""
+
+# Получаем все уникальные символы (словарь)
+chars = sorted(list(set(text)))  # список уникальных символов
+vocab_size = len(chars)          # размер словаря
+
+# Создаём словари для преобразования символов в числа и обратно
+char_to_idx = {ch: i for i, ch in enumerate(chars)}  # символ -> индекс
+idx_to_char = {i: ch for i, ch in enumerate(chars)}  # индекс -> символ
+
+# Функции кодирования и декодирования
+encode = lambda s: [char_to_idx[c] for c in s]    # строка -> список индексов
+decode = lambda l: ''.join([idx_to_char[i] for i in l])  # список индексов -> строка
+
+# Преобразуем весь текст в тензор индексов
+data = torch.tensor(encode(text), dtype=torch.long)
+
+# Разделяем данные на обучающую и валидационную выборки (90/10)
+n = int(0.9 * len(data))
+train_data = data[:n]   # 90% для обучения
+val_data = data[n:]     # 10% для валидации
+
+# ============================================================
+# ФУНКЦИЯ ПОЛУЧЕНИЯ БАТЧА
+# ============================================================
+def get_batch(split):
+    """Возвращает случайный батч входных данных и целевых меток."""
+    # Выбираем нужный датасет
+    data = train_data if split == 'train' else val_data
+
+    # Случайно выбираем начальные позиции для каждого примера в батче
+    # Каждый пример имеет длину BLOCK_SIZE токенов
+    ix = torch.randint(len(data) - BLOCK_SIZE, (BATCH_SIZE,))
+
+    # x - входные токены (контекст)
+    x = torch.stack([data[i:i+BLOCK_SIZE] for i in ix])
+
+    # y - целевые токены (следующий токен для каждой позиции)
+    # Сдвигаем на 1 позицию вперёд: y[i] = x[i+1]
+    y = torch.stack([data[i+1:i+BLOCK_SIZE+1] for i in ix])
+
+    # Переносим данные на GPU если доступен
+    x, y = x.to(DEVICE), y.to(DEVICE)
+    return x, y
+
+# ============================================================
+# КЛАСС SELF-ATTENTION (ОДНА ГОЛОВА)
+# ============================================================
+class SelfAttention(nn.Module):
+    """
+    Реализация одной головы self-attention.
+
+    Для каждого токена вычисляем:
+    1. Query (запрос) - что ищет данный токен
+    2. Key (ключ) - что предлагает данный токен другим
+    3. Value (значение) - что данный токен передаёт, если его выбрали
+
+    Формула: Attention(Q, K, V) = softmax(QK^T / sqrt(d_k)) * V
+    """
+
+    def __init__(self, head_size):
+        super().__init__()
+        # head_size - размерность одной головы (d_k = d_model / n_heads)
+
+        # Линейные проекции для создания Q, K, V
+        # bias=False - обычно в трансформерах bias не используется в attention
+        self.query = nn.Linear(D_MODEL, head_size, bias=False)  # W_Q
+        self.key = nn.Linear(D_MODEL, head_size, bias=False)    # W_K
+        self.value = nn.Linear(D_MODEL, head_size, bias=False)  # W_V
+
+        # Маска для masked attention (декодер не смотрит в будущее)
+        # register_buffer - сохраняем как константу, не параметр модели
+        self.register_buffer('tril', torch.tril(torch.ones(BLOCK_SIZE, BLOCK_SIZE)))
+
+        # Dropout для регуляризации весов внимания
+        self.dropout = nn.Dropout(DROPOUT)
+
+    def forward(self, x):
+        # x имеет форму (Batch, Time/Sequence_Length, D_MODEL)
+        B, T, C = x.shape
+
+        # Вычисляем Query, Key, Value для каждого токена
+        q = self.query(x)  # (B, T, head_size) - запросы
+        k = self.key(x)    # (B, T, head_size) - ключи
+        v = self.value(x)  # (B, T, head_size) - значения
+
+        # Вычисляем scores = Q * K^T, масштабируем на sqrt(d_k)
+        # Деление на sqrt(head_size) предотвращает слишком большие значения
+        # которые привели бы к очень острым softmax распределениям
+        head_size = k.shape[-1]
+        scores = q @ k.transpose(-2, -1) * (head_size ** -0.5)  # (B, T, T)
+
+        # Применяем маску: запрещаем смотреть на будущие токены
+        # Заполняем верхний треугольник -inf (после softmax станут 0)
+        scores = scores.masked_fill(self.tril[:T, :T] == 0, float('-inf'))
+
+        # Softmax превращает scores в вероятности (веса внимания)
+        weights = F.softmax(scores, dim=-1)  # (B, T, T)
+
+        # Dropout применяется к весам внимания для регуляризации
+        weights = self.dropout(weights)
+
+        # Взвешиваем значения V по весам внимания
+        out = weights @ v  # (B, T, head_size)
+        return out
+
+# ============================================================
+# КЛАСС MULTI-HEAD ATTENTION
+# ============================================================
+class MultiHeadAttention(nn.Module):
+    """
+    Multi-Head Attention - запускаем несколько голов внимания параллельно.
+
+    Каждая голова учится смотреть на текст с разного "угла":
+    одна голова может следить за синтаксисом, другая за семантикой и т.д.
+
+    Результаты всех голов конкатенируются и проецируются обратно.
+    """
+
+    def __init__(self, num_heads, head_size):
+        super().__init__()
+        # Создаём num_heads независимых голов внимания
+        self.heads = nn.ModuleList([SelfAttention(head_size) for _ in range(num_heads)])
+
+        # Линейный слой для проекции конкатенированных выходов голов
+        # Вход: num_heads * head_size = D_MODEL, выход: D_MODEL
+        self.proj = nn.Linear(D_MODEL, D_MODEL)
+
+        # Dropout после проекции
+        self.dropout = nn.Dropout(DROPOUT)
+
+    def forward(self, x):
+        # Запускаем все головы параллельно и конкатенируем результаты
+        # Каждая голова возвращает (B, T, head_size)
+        # После конкатенации: (B, T, num_heads * head_size) = (B, T, D_MODEL)
+        out = torch.cat([h(x) for h in self.heads], dim=-1)
+
+        # Применяем линейную проекцию и dropout
+        out = self.dropout(self.proj(out))  # (B, T, D_MODEL)
+        return out
+
+# ============================================================
+# КЛАСС FEED-FORWARD NETWORK
+# ============================================================
+class FeedForward(nn.Module):
+    """
+    Позиционно-независимая Feed-Forward сеть.
+
+    После attention каждый токен обрабатывается независимо двумя линейными слоями.
+    FFN добавляет нелинейность и позволяет модели "думать" о каждом токене отдельно.
+
+    Формула: FFN(x) = W2 * ReLU(W1 * x + b1) + b2
+
+    Внутренняя размерность обычно в 4 раза больше d_model.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Linear(D_MODEL, D_FF),    # Первый слой: d_model -> d_ff (расширение)
+            nn.ReLU(),                    # Нелинейная активация
+            nn.Linear(D_FF, D_MODEL),    # Второй слой: d_ff -> d_model (сжатие)
+            nn.Dropout(DROPOUT),          # Dropout для регуляризации
+        )
+
+    def forward(self, x):
+        # x: (B, T, D_MODEL) -> (B, T, D_MODEL)
+        return self.net(x)
+
+# ============================================================
+# КЛАСС TRANSFORMER BLOCK
+# ============================================================
+class TransformerBlock(nn.Module):
+    """
+    Один блок трансформера (декодер-блок).
+
+    Состоит из:
+    1. Multi-Head Self-Attention (с маской)
+    2. Feed-Forward Network
+
+    Каждый подслой обёрнут в остаточное соединение (residual connection)
+    и нормализацию слоя (layer normalization).
+
+    Формула: x = x + Attention(LayerNorm(x))
+             x = x + FFN(LayerNorm(x))
+
+    Примечание: здесь используется Pre-LN (нормализация перед подслоем),
+    что стабилизирует обучение по сравнению с Post-LN из оригинальной статьи.
+    """
+
+    def __init__(self):
+        super().__init__()
+        # head_size = d_model / n_heads (разделяем d_model между головами)
+        head_size = D_MODEL // N_HEADS
+
+        # Multi-head attention
+        self.attention = MultiHeadAttention(N_HEADS, head_size)
+
+        # Feed-forward network
+        self.ffn = FeedForward()
+
+        # Layer Normalization (2 экземпляра - перед attention и перед FFN)
+        self.ln1 = nn.LayerNorm(D_MODEL)  # нормализация перед attention
+        self.ln2 = nn.LayerNorm(D_MODEL)  # нормализация перед FFN
+
+    def forward(self, x):
+        # Residual connection + Self-Attention
+        # x + ... - это и есть остаточное соединение (skip connection)
+        x = x + self.attention(self.ln1(x))  # Pre-LN: нормализуем до attention
+
+        # Residual connection + Feed-Forward
+        x = x + self.ffn(self.ln2(x))        # Pre-LN: нормализуем до FFN
+
+        return x  # (B, T, D_MODEL)
+
+# ============================================================
+# КЛАСС MINI-GPT (ОСНОВНАЯ МОДЕЛЬ)
+# ============================================================
+class MiniGPT(nn.Module):
+    """
+    Мини-GPT: decoder-only трансформер для языкового моделирования.
+
+    Архитектура:
+    1. Token Embedding: каждый токен -> вектор размерности d_model
+    2. Positional Embedding: позиция токена -> вектор размерности d_model
+    3. N блоков трансформера (TransformerBlock)
+    4. Layer Normalization
+    5. Linear + Softmax: предсказание следующего токена
+
+    В отличие от оригинального Transformer (Encoder-Decoder),
+    GPT использует только Decoder со masked attention.
+    """
+
+    def __init__(self):
+        super().__init__()
+
+        # Эмбеддинг токенов: таблица размером (vocab_size, d_model)
+        # Каждому символу соответствует вектор размерности D_MODEL
+        self.token_embedding = nn.Embedding(vocab_size, D_MODEL)
+
+        # Позиционный эмбеддинг: таблица размером (block_size, d_model)
+        # В реальном GPT используются синусоидальные кодировки из статьи,
+        # но здесь для простоты используем обучаемые позиционные эмбеддинги
+        self.position_embedding = nn.Embedding(BLOCK_SIZE, D_MODEL)
+
+        # Стек из N_LAYERS блоков трансформера
+        self.blocks = nn.Sequential(*[TransformerBlock() for _ in range(N_LAYERS)])
+
+        # Финальная нормализация слоя
+        self.ln_final = nn.LayerNorm(D_MODEL)
+
+        # Проекция на размер словаря для предсказания следующего токена
+        # D_MODEL -> vocab_size (логиты для каждого символа в словаре)
+        self.lm_head = nn.Linear(D_MODEL, vocab_size)
+
+    def forward(self, idx, targets=None):
+        # idx: (B, T) - батч последовательностей токенов
+        # targets: (B, T) - целевые токены (для вычисления loss)
+        B, T = idx.shape
+
+        # Получаем эмбеддинги токенов
+        tok_emb = self.token_embedding(idx)  # (B, T, D_MODEL)
+
+        # Получаем позиционные эмбеддинги (для позиций 0, 1, ..., T-1)
+        pos = torch.arange(T, device=DEVICE)          # [0, 1, ..., T-1]
+        pos_emb = self.position_embedding(pos)         # (T, D_MODEL)
+
+        # Суммируем токенные и позиционные эмбеддинги
+        # Broadcasting: pos_emb (T, D_MODEL) добавляется к каждому примеру батча
+        x = tok_emb + pos_emb  # (B, T, D_MODEL)
+
+        # Пропускаем через стек блоков трансформера
+        x = self.blocks(x)       # (B, T, D_MODEL)
+
+        # Финальная нормализация
+        x = self.ln_final(x)     # (B, T, D_MODEL)
+
+        # Получаем логиты (ненормализованные вероятности) для каждого токена
+        logits = self.lm_head(x)  # (B, T, vocab_size)
+
+        # Если есть целевые метки, вычисляем cross-entropy loss
+        if targets is None:
+            loss = None
+        else:
+            # Преобразуем для функции потерь: (B*T, vocab_size) и (B*T,)
+            B, T, C = logits.shape
+            logits_flat = logits.view(B * T, C)
+            targets_flat = targets.view(B * T)
+
+            # Cross-entropy loss: -log(вероятность правильного токена)
+            loss = F.cross_entropy(logits_flat, targets_flat)
+
+        return logits, loss
+
+    def generate(self, idx, max_new_tokens, temperature=1.0, top_k=None):
+        """
+        Генерация текста авторегрессионно (токен за токеном).
+
+        temperature: контролирует "случайность" генерации
+                    - temperature &lt; 1: более детерминированный текст
+                    - temperature &gt; 1: более случайный, творческий текст
+
+        top_k: ограничивает выбор только top-k наиболее вероятными токенами
+        """
+        for _ in range(max_new_tokens):
+            # Обрезаем контекст до BLOCK_SIZE последних токенов
+            # (модель не может обработать более BLOCK_SIZE токенов)
+            idx_cond = idx[:, -BLOCK_SIZE:]
+
+            # Получаем предсказания модели
+            logits, _ = self(idx_cond)
+
+            # Берём логиты только для последнего токена
+            # (нам нужно предсказать следующий токен)
+            logits = logits[:, -1, :]  # (B, vocab_size)
+
+            # Применяем temperature: делим логиты на temperature
+            # Высокая temperature -> более равномерное распределение
+            logits = logits / temperature
+
+            # Top-k семплирование: оставляем только k лучших токенов
+            if top_k is not None:
+                # Находим порог k-го по величине значения
+                v, _ = torch.topk(logits, min(top_k, logits.size(-1)))
+                # Заменяем все токены хуже порога на -inf
+                logits[logits &lt; v[:, [-1]]] = float('-inf')
+
+            # Применяем softmax для получения вероятностей
+            probs = F.softmax(logits, dim=-1)  # (B, vocab_size)
+
+            # Семплируем следующий токен из распределения
+            idx_next = torch.multinomial(probs, num_samples=1)  # (B, 1)
+
+            # Добавляем предсказанный токен к последовательности
+            idx = torch.cat((idx, idx_next), dim=1)  # (B, T+1)
+
+        return idx
+
+# ============================================================
+# ФУНКЦИЯ ОЦЕНКИ LOSS
+# ============================================================
+@torch.no_grad()  # отключаем вычисление градиентов (экономим память и время)
+def estimate_loss(model):
+    """Оценивает loss на train и val выборках без обновления весов."""
+    out = {}
+    model.eval()  # переключаем модель в режим оценки (отключает dropout)
+
+    for split in ['train', 'val']:
+        losses = torch.zeros(200)  # будем усреднять по 200 батчам
+        for k in range(200):
+            X, Y = get_batch(split)
+            _, loss = model(X, Y)
+            losses[k] = loss.item()
+        out[split] = losses.mean()  # средний loss
+
+    model.train()  # возвращаем модель в режим обучения (включает dropout)
+    return out
+
+# ============================================================
+# СОЗДАНИЕ МОДЕЛИ И ОПТИМИЗАТОРА
+# ============================================================
+model = MiniGPT()
+model = model.to(DEVICE)  # переносим модель на GPU если доступен
+
+# Выводим количество параметров модели
+params = sum(p.numel() for p in model.parameters())
+print(f'Количество параметров модели: {params:,}')
+
+# Оптимизатор Adam - адаптивная скорость обучения для каждого параметра
+# AdamW - вариант Adam с weight decay (регуляризация для борьбы с переобучением)
+optimizer = torch.optim.AdamW(model.parameters(), lr=LEARNING_RATE)
+
+# ============================================================
+# ЦИКЛ ОБУЧЕНИЯ
+# ============================================================
+print("Начинаем обучение...")
+for iter in range(MAX_ITERS):
+    # Периодически оцениваем loss на train и val
+    if iter % EVAL_INTERVAL == 0 or iter == MAX_ITERS - 1:
+        losses = estimate_loss(model)
+        print(f'Шаг {iter}: train loss = {losses["train"]:.4f}, val loss = {losses["val"]:.4f}')
+
+    # Получаем случайный батч
+    xb, yb = get_batch('train')
+
+    # Прямой проход: вычисляем loss
+    logits, loss = model(xb, yb)
+
+    # Обнуляем градиенты (важно делать это перед каждым backward)
+    optimizer.zero_grad(set_to_none=True)
+
+    # Обратное распространение ошибки (вычисляем градиенты)
+    loss.backward()
+
+    # Обновляем веса модели по градиентам
+    optimizer.step()
+
+# ============================================================
+# ГЕНЕРАЦИЯ ТЕКСТА
+# ============================================================
+print("\n" + "="*50)
+print("Генерация текста:")
+print("="*50)
+
+model.eval()  # переключаем в режим оценки
+
+# Начальный токен - перевод строки
+context = torch.zeros((1, 1), dtype=torch.long, device=DEVICE)
+
+# Генерируем 500 символов
+generated = model.generate(
+    context,
+    max_new_tokens=500,
+    temperature=0.8,  # немного снижаем temperature для более связного текста
+    top_k=40          # ограничиваем выбор 40 наиболее вероятными токенами
+)
+
+# Декодируем и выводим результат
+print(decode(generated[0].tolist()))
+</code></pre>
+    </section>
+
+
+    <!-- ═══════════════════════════════════════════════════ -->
+    <!-- SECTION 12: Пошаговый разбор кода                  -->
+    <!-- ═══════════════════════════════════════════════════ -->
+    <section id="section-12" class="section-card">
+      <h2 class="section-title">12. Пошаговый Разбор Кода</h2>
+
+      <h3 class="subsection">get_batch() — функция формирования батча</h3>
+      <p>
+        <strong>Что делает:</strong> случайно выбирает B окон длиной BLOCK_SIZE из корпуса данных.
+        Для каждого окна создаёт пару (x, y), где y — это x, сдвинутый на 1 позицию вправо.
+      </p>
+      <div class="step-box">
+        <div class="text-sm font-mono text-gray-300 space-y-1">
+          <div>Вход: split = 'train' или 'val'</div>
+          <div>Выход: x [BATCH_SIZE × BLOCK_SIZE], y [BATCH_SIZE × BLOCK_SIZE]</div>
+        </div>
+      </div>
+      <p>
+        <strong>Связь с теорией:</strong> языковая модель обучается предсказывать следующий токен
+        для каждой позиции. Если x = [«кот», «сидит», «на»], то y = [«сидит», «на», «коврике»].
+        На позиции t модель видит x[0..t] и предсказывает y[t] = x[t+1].
+      </p>
+
+      <h3 class="subsection">SelfAttention — одна голова внимания</h3>
+      <div class="overflow-x-auto">
+        <table>
+          <thead><tr><th>Атрибут</th><th>Тип</th><th>Форма</th><th>Описание</th></tr></thead>
+          <tbody>
+            <tr><td>self.query</td><td>nn.Linear</td><td>[D_MODEL, head_size]</td><td>Матрица W_Q</td></tr>
+            <tr><td>self.key</td><td>nn.Linear</td><td>[D_MODEL, head_size]</td><td>Матрица W_K</td></tr>
+            <tr><td>self.value</td><td>nn.Linear</td><td>[D_MODEL, head_size]</td><td>Матрица W_V</td></tr>
+            <tr><td>self.tril</td><td>buffer</td><td>[BLOCK_SIZE, BLOCK_SIZE]</td><td>Каузальная маска</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        <strong>forward(x): размерности тензоров</strong>
+      </p>
+      <div class="diagram">
+ Вход x:       (B=32, T=64, C=128)   ← батч, длина контекста, d_model
+ q = query(x): (B, T, head_size=32)   ← запросы
+ k = key(x):   (B, T, head_size=32)   ← ключи
+ v = value(x): (B, T, head_size=32)   ← значения
+
+ scores = q @ k.T:         (B, T=64, T=64)   ← матрица оценок
+ scores / sqrt(32):        (B, 64, 64)        ← масштабирование
+ .masked_fill(…, -inf):    (B, 64, 64)        ← применение маски
+ softmax(…, dim=-1):       (B, 64, 64)        ← веса внимания
+ weights @ v:              (B, 64, 32)        ← взвешенный output
+      </div>
+
+      <h3 class="subsection">MultiHeadAttention — несколько голов</h3>
+      <p>
+        <strong>Что делает:</strong> создаёт N_HEADS независимых экземпляров SelfAttention,
+        каждый с head_size = D_MODEL // N_HEADS. Запускает их параллельно, конкатенирует выходы,
+        применяет финальную проекцию proj.
+      </p>
+      <div class="diagram">
+ Вход x:   (B, T, D_MODEL=128)
+ 
+ head_0(x): (B, T, 32)
+ head_1(x): (B, T, 32)    cat(dim=-1)    (B, T, 128)   proj   (B, T, 128)
+ head_2(x): (B, T, 32)  ─────────────►  [конкатен.]  ──────►  [выход]
+ head_3(x): (B, T, 32)
+      </div>
+
+      <h3 class="subsection">FeedForward — позиционная сеть</h3>
+      <p>
+        <strong>Что делает:</strong> применяет одинаковые веса к каждой позиции независимо.
+        Это nn.Sequential из 4 слоёв: Linear(128→512) → ReLU → Linear(512→128) → Dropout.
+      </p>
+      <div class="step-box">
+        <div class="text-sm">
+          <div>Вход:  (B, T, 128)</div>
+          <div>→ Linear: (B, T, 512)   ← расширяем пространство признаков в 4 раза</div>
+          <div>→ ReLU:   (B, T, 512)   ← нелинейность: обнуляем отрицательные</div>
+          <div>→ Linear: (B, T, 128)   ← сжимаем обратно</div>
+          <div>→ Dropout: (B, T, 128)  ← регуляризация</div>
+          <div>Выход: (B, T, 128)       ← та же форма, что на входе</div>
+        </div>
+      </div>
+
+      <h3 class="subsection">TransformerBlock — один блок</h3>
+      <p>
+        Реализует Pre-LN архитектуру: LayerNorm перед каждым подслоем, residual connections:
+      </p>
+      <div class="diagram">
+ forward(x):
+   x = x + self.attention(self.ln1(x))
+   ^─────────────────────────────────  residual connection
+              └─ LayerNorm ─ MultiHeadAttn ─┘
+
+   x = x + self.ffn(self.ln2(x))
+   ^─────────────────────────────  residual connection
+              └─ LayerNorm ─ FFN ─┘
+      </div>
+
+      <h3 class="subsection">MiniGPT — основная модель</h3>
+      <p>
+        Главный класс объединяет все компоненты. Метод <code class="inline">forward()</code>
+        реализует прямой проход и вычисление loss для обучения. Метод
+        <code class="inline">generate()</code> — авторегрессионную генерацию для инференса.
+      </p>
+      <div class="overflow-x-auto">
+        <table>
+          <thead><tr><th>Компонент</th><th>Параметров (≈)</th><th>Описание</th></tr></thead>
+          <tbody>
+            <tr><td>token_embedding</td><td>vocab×128</td><td>Таблица эмбеддингов токенов</td></tr>
+            <tr><td>position_embedding</td><td>64×128</td><td>Таблица позиционных эмбеддингов</td></tr>
+            <tr><td>4× TransformerBlock</td><td>~65K каждый</td><td>Стек трансформерных блоков</td></tr>
+            <tr><td>ln_final + lm_head</td><td>128×vocab</td><td>Финальная голова предсказания</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="subsection">estimate_loss() — оценка без обновления весов</h3>
+      <p>
+        Декоратор <code class="inline">@torch.no_grad()</code> отключает автодифференцирование —
+        не строятся вычислительные графы, экономится память и время.
+        <code class="inline">model.eval()</code> отключает Dropout (он должен работать
+        только при обучении). После оценки <code class="inline">model.train()</code> включает его обратно.
+      </p>
+    </section>
+
+
+    <!-- ═══════════════════════════════════════════════════ -->
+    <!-- SECTION 13: Обучение и инференс                    -->
+    <!-- ═══════════════════════════════════════════════════ -->
+    <section id="section-13" class="section-card">
+      <h2 class="section-title">13. Обучение и Инференс</h2>
+
+      <h3 class="subsection">Как модель учится: функция потерь</h3>
+      <p>
+        Задача языкового моделирования формулируется как многоклассовая классификация:
+        на каждой позиции t предсказываем, какой токен стоит следующим, из vocab_size вариантов.
+        Используется <strong>Cross-Entropy Loss</strong>:
+      </p>
+      <div class="step-box text-center">
+        $$\mathcal{L} = -\frac{1}{T} \sum_{t=1}^{T} \log P(x_{t+1} \mid x_1, \ldots, x_t)$$
+      </div>
+      <p>
+        Интуиция: \(-\log P\) — это «удивление» (surprisal) модели при виде правильного токена.
+        Если модель уверена (P = 0.9) — удивление мало (\(-\log 0.9 \approx 0.1\)).
+        Если не уверена (P = 0.01) — удивление велико (\(-\log 0.01 \approx 4.6\)).
+        Мы минимизируем среднее удивление по всему тексту.
+      </p>
+      <div class="info-box">
+        <strong>Перплексия (Perplexity):</strong> PPL = \(e^{\mathcal{L}}\) — более интуитивная
+        метрика. PPL = 10 означает, что в среднем модель рассматривает 10 равновероятных вариантов
+        следующего токена. Хорошие языковые модели имеют PPL &lt; 20 для качественных корпусов.
+      </div>
+
+      <h3 class="subsection">Обратное распространение ошибки</h3>
+      <p>
+        PyTorch автоматически вычисляет все градиенты через автодифференцирование.
+        Вызов <code class="inline">loss.backward()</code> пробегает по вычислительному графу
+        в обратном порядке и вычисляет \(\partial \mathcal{L} / \partial w\) для каждого
+        обучаемого параметра \(w\).
+      </p>
+      <div class="diagram">
+ Цикл обучения (одна итерация):
+
+ 1. xb, yb = get_batch('train')          ← получаем батч данных
+       │
+ 2. logits, loss = model(xb, yb)         ← прямой проход (forward)
+       │                ↑
+       │         Автоматически строится граф вычислений
+       │
+ 3. optimizer.zero_grad(set_to_none=True) ← обнуляем градиенты
+       │
+ 4. loss.backward()                       ← обратный проход (backward)
+       │                                     градиенты накапливаются в .grad
+       │
+ 5. optimizer.step()                      ← обновляем веса: w = w - lr * grad
+      </div>
+
+      <h3 class="subsection">Оптимизатор AdamW</h3>
+      <p>
+        <strong>Adam</strong> (Adaptive Moment Estimation) сочетает SGD с momentum и адаптивными
+        скоростями обучения для каждого параметра. <strong>AdamW</strong> добавляет
+        <em>weight decay</em> (L2 регуляризацию) правильным способом (не через градиент,
+        а напрямую в обновление весов):
+      </p>
+      <div class="step-box text-center">
+        $$m_t = \beta_1 m_{t-1} + (1 - \beta_1) g_t \quad \text{(первый момент, "скорость")}$$
+        $$v_t = \beta_2 v_{t-1} + (1 - \beta_2) g_t^2 \quad \text{(второй момент, "ускорение")}$$
+        $$w_t = w_{t-1} - \alpha \cdot \frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \varepsilon} - \alpha \cdot \lambda w_{t-1}$$
+      </div>
+      <p>
+        Дефолтные параметры: \(\beta_1 = 0.9\), \(\beta_2 = 0.999\), \(\varepsilon = 10^{-8}\).
+        Learning rate \(\alpha = 3 \times 10^{-4}\) — хорошее стартовое значение для трансформеров.
+      </p>
+
+      <h3 class="subsection">Как генерировать текст: авторегрессия</h3>
+      <p>
+        Генерация — это <strong>авторегрессионный</strong> процесс: модель предсказывает
+        один токен, добавляет его к контексту, снова предсказывает — и так по кругу.
+      </p>
+      <div class="diagram">
+ Начальный контекст: [«\n»]
+
+ Шаг 1: model([«\n»])         → P(следующий | «\n»)           → семплируем «К»
+ Шаг 2: model([«\n», «К»])    → P(следующий | «\n», «К»)      → семплируем «о»
+ Шаг 3: model([«\n», «К», «о»]) → ...                          → семплируем «т»
+ ...
+ Результат: «\nКот сидел на коврике...»
+      </div>
+
+      <h3 class="subsection">Temperature: контроль «творчества» модели</h3>
+      <p>
+        Перед softmax делим логиты на параметр <code class="inline">temperature</code>:
+      </p>
+      <div class="overflow-x-auto">
+        <table>
+          <thead><tr><th>Temperature</th><th>Эффект</th><th>Применение</th></tr></thead>
+          <tbody>
+            <tr><td>0.1–0.5</td><td>Очень детерминированный, повторяющийся текст</td><td>Документация, факты</td></tr>
+            <tr><td>0.7–0.8</td><td>Баланс между связностью и разнообразием</td><td>Хорошее значение по умолчанию</td></tr>
+            <tr><td>1.0</td><td>Чистое распределение модели</td><td>Нейтральный режим</td></tr>
+            <tr><td>1.5–2.0</td><td>Очень случайный, «творческий» текст</td><td>Поэзия, креативное письмо</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="subsection">Top-k Sampling: ограничение выборки</h3>
+      <p>
+        Без ограничений softmax назначает ненулевую вероятность <em>каждому</em> токену в словаре,
+        включая абсурдные варианты. Top-k отбирает только k наиболее вероятных кандидатов
+        и обнуляет остальные перед softmax. Типичные значения: k = 40–200.
+      </p>
+
+      <h3 class="subsection">Почему модели «галлюцинируют»?</h3>
+      <p>
+        Языковая модель — <strong>вероятностная</strong>: она не хранит факты, а моделирует
+        <em>распределение</em> над текстами. Несколько причин галлюцинаций:
+      </p>
+      <ul class="content-list">
+        <li><strong>Вероятностная природа:</strong> даже «уверенный» токен имеет шанс ошибки; при генерации длинных текстов ошибки накапливаются.</li>
+        <li><strong>Exposure bias:</strong> при обучении модель видит истинный контекст, при генерации — свои же предсказания. Ошибки раннего токена влекут ошибки поздних.</li>
+        <li><strong>Корпусные артефакты:</strong> если в обучающих данных часто встречается паттерн «A → B», модель воспроизведёт его даже если он неверен в данном контексте.</li>
+        <li><strong>Отсутствие заземления (grounding):</strong> модель не «знает» мир — она знает статистику текстов о мире.</li>
+      </ul>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════ -->
+    <!-- SECTION 14: Итоги и что дальше                     -->
+    <!-- ═══════════════════════════════════════════════════ -->
+    <section id="section-14" class="section-card">
+      <h2 class="section-title">14. Итоги и Что Дальше</h2>
+
+      <h3 class="subsection">Главные идеи трансформера: резюме</h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div class="step-box">
+          <div class="text-indigo-400 font-bold mb-2">🔑 Ключевые идеи</div>
+          <ul class="content-list text-sm">
+            <li><strong>Attention is All You Need</strong> — рекуррентность заменена вниманием</li>
+            <li><strong>Параллелизм</strong> — все токены обрабатываются одновременно</li>
+            <li><strong>Прямой доступ</strong> к любому токену в контексте за 1 шаг</li>
+            <li><strong>Multi-head</strong> — несколько «точек зрения» одновременно</li>
+            <li><strong>Residual + LayerNorm</strong> — стабильное обучение глубоких сетей</li>
+          </ul>
+        </div>
+        <div class="step-box">
+          <div class="text-purple-400 font-bold mb-2">📐 Формулы, которые нужно помнить</div>
+          <div class="text-sm space-y-2">
+            <div>Self-Attention: \(\text{softmax}(QK^T / \sqrt{d_k}) \cdot V\)</div>
+            <div>FFN: \(W_2 \cdot \text{ReLU}(W_1 x + b_1) + b_2\)</div>
+            <div>Residual: \(x = x + \text{SubLayer}(\text{LN}(x))\)</div>
+            <div>PE: \(\sin(pos / 10000^{2i/d})\)</div>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="subsection">Путь от нашего мини-GPT до GPT-4</h3>
+      <div class="diagram">
+ Наш мини-GPT           →   GPT-2 (2019)     →   GPT-3 (2020)   →   Modern LLMs
+ ─────────────────────────────────────────────────────────────────────────────
+ Char-level            →   BPE (50K токенов) →   BPE (50K)      →   BPE (100K+)
+ 128-dim               →   768–1600 dim      →   12288 dim      →   8192+ dim
+ 4 слоя                →   12–48 слоёв       →   96 слоёв       →   80+ слоёв
+ ~300K параметров       →   117M–1.5B         →   175B           →   Trillion+
+ Обучаемые PE           →   Обучаемые PE      →   Обучаемые PE   →   RoPE/ALiBi
+ Character corpus       →   WebText (40GB)    →   ~500GB текстов →   Petabytes
+ ─────────────────────────────────────────────────────────────────────────────
+ Базовая архитектура идентична! Только масштаб и данные.
+      </div>
+
+      <h3 class="subsection">Что читать и изучать дальше</h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="step-box">
+          <div class="text-yellow-400 font-bold mb-3">📄 Оригинальные статьи</div>
+          <ul class="space-y-2 text-sm">
+            <li>
+              <a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener"
+                 class="text-indigo-400 hover:text-indigo-300 hover:underline">
+                «Attention Is All You Need» (Vaswani et al., 2017)
+              </a>
+              — оригинальная статья о трансформере
+            </li>
+            <li>
+              <a href="https://arxiv.org/abs/2005.14165" target="_blank" rel="noopener"
+                 class="text-indigo-400 hover:text-indigo-300 hover:underline">
+                «Language Models are Few-Shot Learners» (GPT-3, 2020)
+              </a>
+            </li>
+            <li>
+              <a href="https://arxiv.org/abs/1810.04805" target="_blank" rel="noopener"
+                 class="text-indigo-400 hover:text-indigo-300 hover:underline">
+                «BERT: Pre-training of Deep Bidirectional Transformers» (2018)
+              </a>
+            </li>
+          </ul>
+        </div>
+        <div class="step-box">
+          <div class="text-green-400 font-bold mb-3">🎓 Курсы и туториалы</div>
+          <ul class="space-y-2 text-sm">
+            <li>
+              <a href="https://karpathy.ai/zero-to-hero.html" target="_blank" rel="noopener"
+                 class="text-indigo-400 hover:text-indigo-300 hover:underline">
+                Andrej Karpathy — «Neural Networks: Zero to Hero»
+              </a>
+              — видеокурс, включает Let's build GPT
+            </li>
+            <li>
+              <a href="https://nlp.seas.harvard.edu/annotated-transformer/" target="_blank" rel="noopener"
+                 class="text-indigo-400 hover:text-indigo-300 hover:underline">
+                «The Annotated Transformer»
+              </a>
+              — построчный разбор оригинальной статьи
+            </li>
+            <li>
+              <a href="https://huggingface.co/learn/nlp-course/ru/chapter1/1" target="_blank" rel="noopener"
+                 class="text-indigo-400 hover:text-indigo-300 hover:underline">
+                HuggingFace NLP Course (на русском)
+              </a>
+            </li>
+          </ul>
+        </div>
+        <div class="step-box">
+          <div class="text-blue-400 font-bold mb-3">💻 Полезные репозитории</div>
+          <ul class="space-y-2 text-sm">
+            <li>
+              <a href="https://github.com/karpathy/nanoGPT" target="_blank" rel="noopener"
+                 class="text-indigo-400 hover:text-indigo-300 hover:underline">
+                karpathy/nanoGPT
+              </a>
+              — минималистичная реализация GPT-2 на PyTorch
+            </li>
+            <li>
+              <a href="https://github.com/huggingface/transformers" target="_blank" rel="noopener"
+                 class="text-indigo-400 hover:text-indigo-300 hover:underline">
+                huggingface/transformers
+              </a>
+              — библиотека с сотнями предобученных моделей
+            </li>
+            <li>
+              <a href="https://github.com/facebookresearch/llama" target="_blank" rel="noopener"
+                 class="text-indigo-400 hover:text-indigo-300 hover:underline">
+                facebookresearch/llama
+              </a>
+              — исходный код LLaMA от Meta
+            </li>
+          </ul>
+        </div>
+        <div class="step-box">
+          <div class="text-red-400 font-bold mb-3">🚀 Следующие шаги</div>
+          <ul class="content-list text-sm">
+            <li>Заменить char-level на BPE токенизацию (tiktoken, sentencepiece)</li>
+            <li>Добавить синусоидальные PE или RoPE вместо обучаемых</li>
+            <li>Реализовать полный Encoder-Decoder для перевода</li>
+            <li>Попробовать RLHF (обучение с RL на основе обратной связи человека)</li>
+            <li>Fine-tuning с LoRA на своих данных через HuggingFace</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="success-box mt-6">
+        <strong>🎉 Поздравляем!</strong> Вы прошли путь от RNN до полной реализации трансформера.
+        Ключевое понимание: трансформер — это не магия, а набор простых операций (матричное умножение,
+        softmax, нормализация), умело скомбинированных. Главная идея — позволить каждому токену
+        «смотреть» на все остальные — оказалась на удивление мощной и масштабируемой.
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="text-center py-10 text-gray-500 text-sm border-t border-gray-700 mt-4">
+      <p>Интерактивный гид по трансформерам · Контент на русском языке</p>
+      <p class="mt-1">Основан на «Attention Is All You Need» (Vaswani et al., 2017) и архитектуре GPT</p>
+    </footer>
+
+  </div><!-- end max-w-4xl -->
+</main><!-- end main -->
+
+<script>
+  // ─── Mobile sidebar toggle ───────────────────────────────
+  function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('overlay');
+    sidebar.classList.toggle('-translate-x-full');
+    overlay.classList.toggle('hidden');
+  }
+
+  function closeSidebarMobile() {
+    if (window.innerWidth < 1024) {
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('overlay');
+      sidebar.classList.add('-translate-x-full');
+      overlay.classList.add('hidden');
+    }
+  }
+
+  // ─── Active section highlighting in sidebar ──────────────
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks = document.querySelectorAll('.nav-link');
+
+  function updateActiveLink() {
+    let current = '';
+    sections.forEach(section => {
+      const sectionTop = section.getBoundingClientRect().top;
+      if (sectionTop <= 120) {
+        current = section.getAttribute('id');
+      }
+    });
+
+    navLinks.forEach(link => {
+      link.classList.remove('active');
+      if (link.getAttribute('href') === '#' + current) {
+        link.classList.add('active');
+      }
+    });
+
+    // Auto-scroll sidebar nav to keep active link visible
+    const activeLink = document.querySelector('.nav-link.active');
+    if (activeLink) {
+      activeLink.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }
+
+  window.addEventListener('scroll', updateActiveLink, { passive: true });
+  updateActiveLink();
+
+  // ─── Smooth scroll for anchor links ──────────────────────
+  document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+    anchor.addEventListener('click', function(e) {
+      e.preventDefault();
+      const target = document.querySelector(this.getAttribute('href'));
+      if (target) {
+        const offset = window.innerWidth < 1024 ? 70 : 20;
+        const top = target.getBoundingClientRect().top + window.scrollY - offset;
+        window.scrollTo({ top, behavior: 'smooth' });
+      }
+    });
+  });
+</script>
+</body>
+</html>
